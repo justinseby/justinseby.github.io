@@ -8,7 +8,7 @@ export function sb() {
   return supabase;
 }
 
-const CHANGED = "ws:changed";
+export const CHANGED = "ws:changed";
 export function emitChange() {
   window.dispatchEvent(new Event(CHANGED));
 }
@@ -39,6 +39,18 @@ export async function list<T>(table: string, opts: ListOptions = {}): Promise<T[
   for (const [col, asc = true] of opts.order ?? []) q = q.order(col, { ascending: asc, nullsFirst: false });
   if (opts.limit) q = q.limit(opts.limit);
   return check(await q) as T[];
+}
+
+/** Every row, however many there are (a single request stops at 1000). `key` must be unique. */
+export async function listAll<T>(table: string, columns: string, key: string[]): Promise<T[]> {
+  const out: T[] = [];
+  for (;;) {
+    let q = sb().from(table).select(columns);
+    for (const k of key) q = q.order(k);
+    const page = check(await q.range(out.length, out.length + 999)) as T[];
+    out.push(...page);
+    if (page.length < 1000) return out;
+  }
 }
 
 export async function getOne<T>(table: string, id: string): Promise<T | null> {

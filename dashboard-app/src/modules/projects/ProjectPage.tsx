@@ -20,8 +20,10 @@ import { MeetingForm } from "../meetings/MeetingForm.tsx";
 import { MeetingRows } from "../meetings/MeetingRows.tsx";
 import { createNote } from "../notes/NotesView.tsx";
 import { NoteRows } from "../notes/NoteRows.tsx";
+import { LinkPaper } from "../papers/LinkPaper.tsx";
 import { PaperForm } from "../papers/PaperForm.tsx";
 import { PaperRows } from "../papers/PaperRows.tsx";
+import { FolderLink, SyncButton } from "../papers/Zotero.tsx";
 import { inView, isOpen, sortTasks } from "../tasks/logic.ts";
 import { TaskForm } from "../tasks/TaskForm.tsx";
 import { TaskList } from "../tasks/TaskList.tsx";
@@ -162,6 +164,8 @@ export function ProjectPage({ id, route }: { id: string; route: Route }) {
           <div className="section-head pad-x">
             <h2 className="section-title">Papers</h2>
             <span className="row">
+              <FolderLink zoteroKey={p.zotero_key} />
+              <SyncButton />
               <button onClick={() => setModal("link-paper")}><Link2 size={14} /> Link existing</button>
               <button className="primary" onClick={() => setModal("paper")}><Plus size={14} /> New paper</button>
             </span>
@@ -216,33 +220,9 @@ export function ProjectPage({ id, route }: { id: string; route: Route }) {
       {modal === "edit" && <Modal title="Edit project" onClose={() => setModal(null)}><ProjectForm project={p} onDone={() => setModal(null)} /></Modal>}
       {modal === "task" && <Modal title="New task" onClose={() => setModal(null)}><TaskForm preset={{ project_id: p.id }} onDone={() => setModal(null)} /></Modal>}
       {modal === "paper" && <Modal title="Add paper" wide onClose={() => setModal(null)}><PaperForm presetProjectId={p.id} onDone={() => setModal(null)} /></Modal>}
-      {modal === "link-paper" && <Modal title="Link a paper from your library" onClose={() => setModal(null)}><LinkPaper projectId={p.id} linked={data.papers.map((x) => x.id)} onDone={() => setModal(null)} /></Modal>}
+      {modal === "link-paper" && <Modal title="Link a paper from your library" onClose={() => setModal(null)}><LinkPaper linked={data.papers.map((x) => x.id)} onPick={(paper_id) => insert("project_papers", { project_id: p.id, paper_id }).then(() => setModal(null))} /></Modal>}
       {modal === "meeting" && <Modal title="New meeting" onClose={() => setModal(null)}><MeetingForm presetProjectId={p.id} onDone={() => setModal(null)} /></Modal>}
       {modal === "deadline" && <Modal title="New deadline" onClose={() => setModal(null)}><DeadlineForm presetProjectId={p.id} onDone={() => setModal(null)} /></Modal>}
     </section>
-  );
-}
-
-function LinkPaper({ projectId, linked, onDone }: { projectId: string; linked: string[]; onDone: () => void }) {
-  const { data: papers = [] } = useLoad(() => list<Paper>("papers", { order: [["title"]] }), []);
-  const [q, setQ] = useState("");
-  const [error, setError] = useState("");
-  const options = papers.filter((p) => !linked.includes(p.id) && (!q || `${p.title} ${p.authors.join(" ")} ${p.doi ?? ""}`.toLowerCase().includes(q.toLowerCase())));
-  return (
-    <div className="form">
-      <input autoFocus placeholder="Search your library" aria-label="Search papers" value={q} onChange={(e) => setQ(e.target.value)} />
-      <ErrorText error={error} />
-      <ul className="pick-list">
-        {options.slice(0, 50).map((p) => (
-          <li key={p.id}>
-            <button type="button" onClick={() => void insert("project_papers", { project_id: projectId, paper_id: p.id }).then(onDone, (e: Error) => setError(e.message))}>
-              <strong>{p.title}</strong>
-              <span className="muted small">{[p.authors[0], p.year].filter(Boolean).join(" · ")}</span>
-            </button>
-          </li>
-        ))}
-        {options.length === 0 && <li className="muted small">{papers.length ? "No matching papers that aren’t already linked." : "Your library is empty."}</li>}
-      </ul>
-    </div>
   );
 }

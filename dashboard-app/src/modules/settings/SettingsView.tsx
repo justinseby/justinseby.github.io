@@ -7,6 +7,7 @@ import { downloadBlob, downloadNotes } from "../../lib/download.ts";
 import { saveSettings, useSettings } from "../../lib/settings.ts";
 import { CURRENCIES, type Note, type Paper, type Project } from "../../lib/types.ts";
 import { confirmDanger, ErrorText, Field, PageHeader } from "../../components/ui.tsx";
+import { ZoteroSettings } from "../papers/Zotero.tsx";
 
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
 
@@ -120,6 +121,8 @@ export function SettingsView() {
               </div>
             </form>
           </div>
+
+          <ZoteroSettings />
 
           <div className="card pad">
             <h2 className="section-title">Backup</h2>

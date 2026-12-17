@@ -548,9 +548,38 @@ tr.settled-row td { opacity: 0.6; }
 .login { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
 .login-card { width: 100%; max-width: 380px; padding: 30px; display: flex; flex-direction: column; gap: 14px; }
 
+/* Paper folders and Zotero */
+a.button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 7px 13px; color: var(--text); white-space: nowrap; transition: background 0.15s, border-color 0.15s; }
+a.button:hover { background: var(--surface-2); border-color: var(--border-strong); text-decoration: none; }
+a.button.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600; }
+a.button.primary:hover { background: var(--accent-hover); }
+.paper-list a.read-button { flex: none; flex-direction: row; gap: 5px; padding: 4px 10px; font-size: 0.82rem; }
+.spin { animation: spin 1s linear infinite; }
+button.sync-error { color: var(--neg); }
+.library { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; align-items: start; }
+.library-main { min-width: 0; }
+.library-main .section-title a { color: inherit; }
+.folder-panel { padding: 10px; }
+.folder-panel h3 { font-size: 0.75rem; color: var(--muted); margin: 14px 8px 4px; }
+.folder-panel ul { list-style: none; margin: 0; padding: 0; }
+.folder-panel li a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; color: var(--text); font-size: 0.9rem; }
+.folder-panel li a svg { flex: none; color: var(--muted); }
+.folder-panel li a:hover { background: var(--surface-2); text-decoration: none; }
+.folder-panel li a.on { background: var(--tone-soft); font-weight: 600; }
+.folder-panel p { margin: 4px 8px; }
+.folder-panel form { padding: 4px; flex-wrap: nowrap; }
+.folder-panel form input { min-width: 0; padding: 5px 8px; font-size: 0.88rem; }
+.folder-head { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.folder-head h3 { margin: 0 8px; }
+.folder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-panel details { margin: 12px 8px 4px; font-size: 0.85rem; }
+.folder-panel summary { cursor: pointer; color: var(--muted); }
+.only-zotero { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+
 /* ── Responsive ───────────────────────────────────────────────────────── */
 @media (max-width: 1100px) {
   .detail-grid { grid-template-columns: 1fr; }
+  .library { grid-template-columns: 1fr; }
   .quick-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 820px) {

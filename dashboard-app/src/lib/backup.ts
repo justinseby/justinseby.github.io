@@ -6,13 +6,19 @@ import { BUCKET, currentUserId, downloadFile, emitChange, sb } from "./db.ts";
 export const BACKUP_FORMAT = "justin-workspace-backup";
 export const BACKUP_VERSION = 1;
 
-/** Every table, in an order where each row's references are restored before it. */
+/**
+ * Every table except zotero_account (it holds a secret key) and zotero_links (what the last sync
+ * saw, meaningless once restored), in an order where each row's references are restored
+ * before it.
+ */
 export const TABLES: [table: string, conflictKey: string][] = [
   ["settings", "user_id"],
   ["contacts", "id"],
   ["projects", "id"],
   ["papers", "id"],
   ["project_papers", "project_id,paper_id"],
+  ["paper_folders", "id"],
+  ["folder_papers", "folder_id,paper_id"],
   ["notes", "id"],
   ["meetings", "id"],
   ["meeting_projects", "meeting_id,project_id"],
@@ -122,6 +128,13 @@ export async function restoreBackup(backup: Backup, files: Record<string, Uint8A
     const { error } = await sb().storage.from(BUCKET).upload(movePath(a.storage_path), data, { upsert: true, contentType: a.mime_type ?? undefined });
     if (error) throw new Error(`File ${a.storage_path}: ${error.message}`);
     filesUploaded++;
+  }
+
+  // Without this, papers missing from an older backup would count as removed and leave their Zotero folders.
+  for (const [table, reset] of [["zotero_links", null], ["zotero_account", { library_version: null }]] as const) {
+    const q = sb().from(table);
+    const { error } = await (reset ? q.update(reset) : q.delete()).eq("user_id", uid);
+    if (error) throw new Error(`${table}: ${error.message}`);
   }
 
   for (const [table, key] of TABLES) {

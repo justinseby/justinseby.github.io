@@ -11,7 +11,9 @@ import { MultiPicker, useProjects } from "../../components/pickers.tsx";
 import { TagInput } from "../../components/TagInput.tsx";
 import { confirmDanger, Empty, ErrorText, SaveIndicator, Stars } from "../../components/ui.tsx";
 import { NoteRows } from "../notes/NoteRows.tsx";
+import { useFolders } from "./folders.ts";
 import { PaperForm } from "./PaperForm.tsx";
+import { ReadButton } from "./Zotero.tsx";
 
 const NOTE_FIELDS: [keyof Paper, string, string][] = [
   ["summary", "Summary", "What is this paper about, in a few sentences?"],
@@ -53,6 +55,7 @@ export function PaperPage({ id }: { id: string }) {
 
 function PaperDetail({ paper, links, notes }: { paper: Paper; links: ProjectPaper[]; notes: Note[] }) {
   const { projects } = useProjects();
+  const { folders, folderPapers, missing } = useFolders();
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const [text, setText] = useState(() => Object.fromEntries(NOTE_FIELDS.map(([k]) => [k, (paper[k] as string | null) ?? ""])) as Record<string, string>);
@@ -112,6 +115,7 @@ function PaperDetail({ paper, links, notes }: { paper: Paper; links: ProjectPape
         </div>
         <div className="page-actions">
           <SaveIndicator status={autosave.status} error={autosave.error} />
+          <ReadButton paper={paper} primary />
           <button onClick={() => setEditing(true)}><Pencil size={14} /> Edit details</button>
           <button className="icon danger" aria-label="Delete paper" onClick={() => void del()}><Trash2 size={16} /></button>
         </div>
@@ -207,6 +211,18 @@ function PaperDetail({ paper, links, notes }: { paper: Paper; links: ProjectPape
                 placeholder="Link to project…"
               />
             </div>
+            {!missing && (
+              <div className="field">
+                <span>My folders</span>
+                <MultiPicker
+                  selected={folderPapers.filter((l) => l.paper_id === paper.id).map((l) => l.folder_id)}
+                  options={folders.map((f) => ({ id: f.id, label: f.name }))}
+                  onAdd={(folder_id) => void insert("folder_papers", { folder_id, paper_id: paper.id }).catch((e) => setError(e.message))}
+                  onRemove={(folder_id) => void remove("folder_papers", { folder_id, paper_id: paper.id })}
+                  placeholder="Add to folder…"
+                />
+              </div>
+            )}
             <div className="field">
               <span>Tags</span>
               <TagInput value={paper.tags} onChange={(tags) => void set({ tags })} />

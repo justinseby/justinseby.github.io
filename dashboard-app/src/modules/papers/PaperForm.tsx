@@ -2,10 +2,11 @@ import { useState, type FormEvent } from "react";
 import { Search } from "lucide-react";
 import { insert, insertMany, list, update } from "../../lib/db.ts";
 import { go, href } from "../../lib/route.ts";
-import { PAPER_STATUS, type Paper, type PaperStatus } from "../../lib/types.ts";
+import { PAPER_STATUS, type FolderPaper, type Paper, type PaperStatus, type ProjectPaper } from "../../lib/types.ts";
 import { MultiPicker, useProjects } from "../../components/pickers.tsx";
 import { TagInput } from "../../components/TagInput.tsx";
 import { ErrorText, Field } from "../../components/ui.tsx";
+import { useFolders } from "./folders.ts";
 import { lookupPaper, parseIdentifier, type PaperMeta } from "./lookup.ts";
 
 /** Find an existing paper with the same DOI, arXiv id or PMID. */
@@ -19,7 +20,7 @@ async function findDuplicate(meta: PaperMeta, exceptId?: string): Promise<Paper 
 }
 
 /** Add a paper (with identifier lookup) or edit an existing paper's details. */
-export function PaperForm({ paper, presetProjectId, onDone }: { paper?: Paper; presetProjectId?: string; onDone: () => void }) {
+export function PaperForm({ paper, presetProjectId, presetFolderId, onDone }: { paper?: Paper; presetProjectId?: string; presetFolderId?: string; onDone: () => void }) {
   const [ident, setIdent] = useState("");
   const [looking, setLooking] = useState(false);
   const [lookupMsg, setLookupMsg] = useState("");
@@ -36,10 +37,12 @@ export function PaperForm({ paper, presetProjectId, onDone }: { paper?: Paper; p
   const [priority, setPriority] = useState(paper?.priority ?? "medium");
   const [tags, setTags] = useState<string[]>(paper?.tags ?? []);
   const [projectIds, setProjectIds] = useState<string[]>(presetProjectId ? [presetProjectId] : []);
+  const [folderIds, setFolderIds] = useState<string[]>(presetFolderId ? [presetFolderId] : []);
   const [duplicate, setDuplicate] = useState<Paper | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const { projects } = useProjects();
+  const { folders, missing } = useFolders();
 
   function apply(m: PaperMeta) {
     if (m.title) setTitle(m.title);
@@ -77,6 +80,19 @@ export function PaperForm({ paper, presetProjectId, onDone }: { paper?: Paper; p
     }
   }
 
+  /** The paper exists already: put that one in the chosen projects and folders. */
+  async function addDuplicate(dup: Paper) {
+    try {
+      const inProject = await list<ProjectPaper>("project_papers", { eq: { paper_id: dup.id } });
+      const inFolder = folderIds.length ? await list<FolderPaper>("folder_papers", { eq: { paper_id: dup.id } }) : [];
+      await insertMany("project_papers", projectIds.filter((id) => !inProject.some((l) => l.project_id === id)).map((project_id) => ({ project_id, paper_id: dup.id })));
+      await insertMany("folder_papers", folderIds.filter((id) => !inFolder.some((l) => l.folder_id === id)).map((folder_id) => ({ folder_id, paper_id: dup.id })));
+      onDone();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -107,6 +123,7 @@ export function PaperForm({ paper, presetProjectId, onDone }: { paper?: Paper; p
       } else {
         const row = await insert<Paper>("papers", values);
         await insertMany("project_papers", projectIds.map((project_id) => ({ project_id, paper_id: row.id })));
+        await insertMany("folder_papers", folderIds.map((folder_id) => ({ folder_id, paper_id: row.id })));
         onDone();
         go(`papers/${row.id}`);
       }
@@ -140,7 +157,10 @@ export function PaperForm({ paper, presetProjectId, onDone }: { paper?: Paper; p
       )}
       {duplicate && (
         <p className="notice">
-          Already in your library: <a href={href(`papers/${duplicate.id}`)} onClick={onDone}>{duplicate.title}</a>. Link it to more projects from its page instead of adding it again.
+          Already in your library: <a href={href(`papers/${duplicate.id}`)} onClick={onDone}>{duplicate.title}</a>.{" "}
+          {!paper && projectIds.length + folderIds.length > 0 ? (
+            <button type="button" className="small" onClick={() => void addDuplicate(duplicate)}>Add it to {[...projects.filter((p) => projectIds.includes(p.id)).map((p) => p.title), ...folders.filter((f) => folderIds.includes(f.id)).map((f) => f.name)].join(", ")}</button>
+          ) : "Choose a project or folder for it on its page instead of adding it again."}
         </p>
       )}
       <Field label="Title">
@@ -195,6 +215,17 @@ export function PaperForm({ paper, presetProjectId, onDone }: { paper?: Paper; p
             onAdd={(id) => setProjectIds([...projectIds, id])}
             onRemove={(id) => setProjectIds(projectIds.filter((x) => x !== id))}
             placeholder="Link to a project…"
+          />
+        </Field>
+      )}
+      {!paper && !missing && folders.length > 0 && (
+        <Field label="My folders">
+          <MultiPicker
+            selected={folderIds}
+            options={folders.map((f) => ({ id: f.id, label: f.name }))}
+            onAdd={(id) => setFolderIds([...folderIds, id])}
+            onRemove={(id) => setFolderIds(folderIds.filter((x) => x !== id))}
+            placeholder="Add to folder…"
           />
         </Field>
       )}

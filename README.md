@@ -56,7 +56,7 @@ What's inside:
 ### One-time setup
 
 1. **Create a Supabase project** at https://supabase.com (region: Stockholm, `eu-north-1`). Save the database password somewhere safe.
-2. **SQL Editor → New query:** paste and run each file in `supabase/migrations/` in order, `000` to `008`. Each says "Success. No rows returned".
+2. **SQL Editor → New query:** paste and run each file in `supabase/migrations/` in order, `000` to `009`. Each says "Success. No rows returned".
 3. **Authentication → Users → Add user → Create new user:** your email and a strong password, tick **Auto Confirm User**.
 4. **Register yourself as the owner.** In SQL Editor, with your email:
    ```sql
@@ -69,6 +69,15 @@ What's inside:
 7. **GitHub → repo Settings → Secrets and variables → Actions → Variables tab:** add
    `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` with those two values.
 8. **GitHub → repo Settings → Pages → Source:** choose **GitHub Actions**.
+
+### Link Zotero (optional)
+
+1. In the Zotero app: **Settings → Sync**, sign in (a free account is enough).
+2. In the dashboard: **Settings → Zotero → create a key**, with library access and write access, and paste it there. Never put it in this repo.
+
+Every project and personal paper folder then has a Zotero folder of the same name with the same papers.
+Syncing runs when the dashboard opens, after a change, and with the **Sync** button. How it decides is described at the top of
+`dashboard-app/src/lib/zotero/sync.ts`. Taking a paper out of a folder never deletes it on either side.
 
 ### Run locally
 
