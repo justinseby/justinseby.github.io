@@ -81,7 +81,7 @@ describe("owner lock", () => {
   });
 
   test("anonymous visitors have no table access and cannot call functions", async () => {
-    for (const t of ["projects", "tasks", "papers", "notes", "meetings", "deadlines", "transactions", "habits", "loans", "attachments"]) {
+    for (const t of ["projects", "tasks", "papers", "notes", "meetings", "deadlines", "transactions", "habits", "loans", "attachments", "paper_folders", "folder_papers", "zotero_account", "zotero_links"]) {
       assert.match(String(await as(null, `select * from ${t}`)), /permission denied/, t);
     }
     assert.match(String(await as(null, "select * from search_workspace('x')")), /permission denied/);
@@ -242,5 +242,23 @@ describe("search, budget and habits", () => {
     await rows(OWNER, "insert into loan_payments (loan_id, amount) values ($1, 200)", [l.id]);
     assert.deepEqual(await rows(STRANGER, "select * from loans"), []);
     assert.match(String(await as(OWNER, "delete from contacts where id = $1", [c.id])), /foreign key/);
+  });
+});
+
+describe("zotero", () => {
+  test("only the owner can read the stored key", async () => {
+    await rows(OWNER, "insert into zotero_account (api_key, zotero_user_id) values ('secret', 7)");
+    assert.equal((await rows(OWNER, "select api_key from zotero_account")).length, 1);
+    assert.deepEqual(await rows(STRANGER, "select api_key from zotero_account"), []);
+  });
+
+  test("deleting a paper empties its folders but keeps the sync memory", async () => {
+    const [p] = await rows(OWNER, "insert into papers (title) values ('Linked') returning id");
+    const [f] = await rows(OWNER, "insert into paper_folders (name) values ('To discuss') returning id");
+    await rows(OWNER, "insert into folder_papers (folder_id, paper_id) values ($1, $2)", [f.id, p.id]);
+    await rows(OWNER, "insert into zotero_links (collection_key, item_key, paper_id) values ('C', 'I', $1)", [p.id]);
+    await rows(OWNER, "delete from papers where id = $1", [p.id]);
+    assert.deepEqual(await rows(OWNER, "select * from folder_papers"), []);
+    assert.deepEqual((await rows(OWNER, "select item_key, paper_id from zotero_links")), [{ item_key: "I", paper_id: null }]);
   });
 });

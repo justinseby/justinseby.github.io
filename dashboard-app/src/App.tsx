@@ -4,6 +4,7 @@ import { LogOut, Menu, Search, Settings as Settings2, X } from "lucide-react";
 import { SECTIONS, toneStyle, type SectionId } from "./lib/sections.ts";
 import { supabase } from "./lib/supabase.ts";
 import { useRoute, type Route } from "./lib/route.ts";
+import { useAutoSync } from "./lib/zotero/index.ts";
 import { Login } from "./components/Login.tsx";
 import { QuickAddHost } from "./components/QuickAdd.tsx";
 import { BudgetView } from "./modules/budget/BudgetView.tsx";
@@ -48,6 +49,12 @@ function Page({ route }: { route: Route }) {
     case "settings": return <SettingsView />;
     default: return <HomeView />;
   }
+}
+
+/** Mounted once for the owner, so nothing syncs on the login screen. */
+function AutoSync() {
+  useAutoSync();
+  return null;
 }
 
 function Centered({ children }: { children: ReactNode }) {
@@ -150,6 +157,7 @@ export function App() {
       <main className="content" key={sectionId} style={toneStyle(sectionId)}>
         <Page route={route} />
       </main>
+      <AutoSync />
       <QuickAddHost />
       <SearchPalette />
     </div>

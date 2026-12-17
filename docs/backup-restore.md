@@ -46,3 +46,5 @@ habit check-ins and attachments.
   supabase db dump --db-url "postgresql://postgres:[PASSWORD]@db.[PROJECT].supabase.co:5432/postgres" -f backup.sql --data-only
   ```
   The connection string is under Project Settings → Database. Keep this file private: it contains all your data.
+
+The Zotero key is a secret, so it is not in backups. After restoring into a new project, connect Zotero again in Settings.

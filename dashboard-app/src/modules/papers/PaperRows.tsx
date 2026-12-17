@@ -3,6 +3,7 @@ import { href } from "../../lib/route.ts";
 import { PAPER_STATUS, type Paper } from "../../lib/types.ts";
 import { TagList } from "../../components/TagInput.tsx";
 import { Badge, Empty, Stars } from "../../components/ui.tsx";
+import { ReadButton } from "./Zotero.tsx";
 import { authorLine } from "./lookup.ts";
 
 export const paperTone = (s: Paper["status"]) => ({ to_read: "", reading: "accent", read: "pos", to_cite: "warn", archived: "quiet" })[s];
@@ -25,6 +26,7 @@ export function PaperRows({ papers, empty = "No papers.", trailing }: { papers: 
               <TagList tags={p.tags} />
             </span>
           </a>
+          <ReadButton paper={p} />
           {trailing?.(p)}
         </li>
       ))}

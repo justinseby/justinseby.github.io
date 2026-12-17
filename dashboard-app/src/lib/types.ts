@@ -19,6 +19,7 @@ export interface Project {
   tags: string[];
   links: Link[];
   pinned: boolean;
+  zotero_key?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -81,8 +82,19 @@ export interface Paper {
   page_refs: PageRef[];
   started_on: string | null;
   finished_on: string | null;
+  zotero_key?: string | null;
+  zotero_pdf_key?: string | null;
   created_at: string;
   updated_at: string;
+}
+export interface PaperFolder {
+  id: string;
+  name: string;
+  zotero_key: string | null;
+}
+export interface FolderPaper {
+  folder_id: string;
+  paper_id: string;
 }
 export interface ProjectPaper {
   project_id: string;
