@@ -26,6 +26,8 @@ links:
     url: /work/
   - title: Blogs
     url: /blogs/
+  - title: Dashboard
+    url: /dashboard/
 
 timezone: Europe/Stockholm
 permalink: /:categories/:title
